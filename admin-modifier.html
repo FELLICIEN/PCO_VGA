@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Modification</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-form-section {
+            max-width: 600px;
+            margin: 2rem auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+            padding: 2rem;
+        }
+
+        .admin-form-section h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--primary-color);
+        }
+
+        .admin-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .admin-form label {
+            font-weight: bold;
+        }
+
+        .admin-form input,
+        .admin-form textarea,
+        .admin-form select {
+            width: 100%;
+            padding: 0.7rem;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        .admin-form button {
+            align-self: flex-end;
+        }
+
+        .success-msg,
+        .error-msg {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 4px;
+        }
+
+        .success-msg {
+            color: #155724;
+            background-color: #d4edda;
+        }
+
+        .error-msg {
+            color: #721c24;
+            background-color: #f8d7da;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">VGA</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Site public</a></li>
+                <li><a href="admin-ajout.html">Ajouter</a></li>
+                <li><a href="admin-gestion.html">Gérer</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section class="admin-form-section">
+        <h2 id="form-title">Modifier l'élément</h2>
+        <form class="admin-form" id="edit-form">
+            <!-- Les champs du formulaire seront injectés ici -->
+        </form>
+        <div id="message-container"></div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = localStorage.getItem('token');
+            const user = JSON.parse(localStorage.getItem('user'));
+
+            if (!token || !user || user.role !== 'admin') {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const API_URL = 'http://localhost:3001';
+            const params = new URLSearchParams(window.location.search);
+            const type = params.get('type');
+            const id = params.get('id');
+
+            const form = document.getElementById('edit-form');
+            const title = document.getElementById('form-title');
+            const messageContainer = document.getElementById('message-container');
+
+            if (!type || !id) {
+                title.textContent = "Erreur : Type ou ID manquant.";
+                return;
+            }
+
+            title.textContent = `Modifier ${type.slice(0, -1)}`;
+
+            try {
+                const res = await fetch(`${API_URL}/api/${type}/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error('Élément non trouvé');
+                const item = await res.json();
+
+                // Génération dynamique du formulaire
+                let formHtml = '';
+                const fields = {
+                    blogs: { titre: 'text', contenu: 'textarea', image: 'file' },
+                    plats: { nom: 'text', description: 'textarea', prix: 'number', categorie: 'text', image: 'file' },
+                    boissons: { nom: 'text', description: 'textarea', prix: 'number', type: 'text', image: 'file' },
+                    chambres: { nom: 'text', description: 'textarea', prix: 'number', image: 'file' }
+                };
+
+                for (const [key, fieldType] of Object.entries(fields[type])) {
+                    const value = item[key] || '';
+                    formHtml += `<label>${key.charAt(0).toUpperCase() + key.slice(1)}</label>`;
+                    if (fieldType === 'textarea') {
+                        formHtml += `<textarea name="${key}">${value}</textarea>`;
+                    } else if (fieldType === 'file') {
+                        formHtml += `<div>${item.image ? `<img src="${API_URL}${item.image}" width="100"><p>${item.image}</p>` : ''}<input type="file" name="image" accept="image/*"></div>`;
+                        formHtml += `<input type="hidden" name="currentImage" value="${item.image || ''}">`;
+                    } else {
+                        formHtml += `<input type="${fieldType}" name="${key}" value="${value}" ${fieldType === 'number' ? 'step="0.01"' : ''} required>`;
+                    }
+                }
+                form.innerHTML = formHtml + '<button type="submit" class="btn">Mettre à jour</button>';
+
+                // Gestion de la soumission
+                form.onsubmit = async function (e) {
+                    e.preventDefault();
+                    const formData = new FormData(this);
+                    const submitRes = await fetch(`${API_URL}/api/${type}/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': `Bearer ${token}` },
+                        body: formData
+                    });
+                    const result = await submitRes.json();
+                    messageContainer.innerHTML = `<div class="${submitRes.ok ? 'success-msg' : 'error-msg'}">${result.message}</div>`;
+                    if (submitRes.ok) setTimeout(() => window.location.href = 'admin-gestion.html', 2000);
+                };
+
+            } catch (err) {
+                title.textContent = `Erreur: ${err.message}`;
+            }
+        });
+    </script>
+</body>
+
+</html>

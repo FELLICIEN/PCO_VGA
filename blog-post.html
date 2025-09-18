@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VGA - Blog</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .blog-post-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .blog-post-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+        }
+
+        .comments-section {
+            max-width: 800px;
+            margin: 3rem auto 0;
+            border-top: 1px solid #eee;
+            padding-top: 2rem;
+        }
+
+        .comment {
+            background: #f9f9f9;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            border-left: 3px solid var(--primary-color);
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .comment-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            background-color: #eee;
+        }
+
+        .comment-body {
+            flex-grow: 1;
+        }
+
+        .comment-author {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .comment-date {
+            font-size: 0.85rem;
+            color: #777;
+            margin-left: 0.5rem;
+        }
+
+        #comment-form {
+            margin-top: 2rem;
+        }
+
+        #comment-form textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 0.8rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">VGA</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="bar.html">Bar</a></li>
+                <li><a href="restaurant.html">Restaurant</a></li>
+                <li><a href="hebergement.html">Hébergement</a></li>
+                <li><a href="galerie.html">Galerie</a></li>
+                <li><a href="blog.html">Blog</a></li>
+            </ul>
+            <div class="user-actions">
+                <span id="user-info"></span>
+                <a href="login.html" id="login-link">Connexion</a>
+                <a href="register.html" id="register-link" class="btn">Inscription</a>
+                <a href="compte.html" id="account-link" style="display:none;"><img id="nav-avatar" class="nav-avatar"
+                        alt="Mon compte"></a>
+                <a href="#" id="logout-link" style="display:none;" class="btn" onclick="logout()">Déconnexion</a>
+            </div>
+        </nav>
+    </header>
+
+    <section class="section">
+        <div id="blog-post-container">
+            <!-- Le contenu de l'article sera chargé ici -->
+        </div>
+
+        <div class="comments-section">
+            <h3>Commentaires</h3>
+            <div id="comments-list">
+                <!-- Les commentaires seront chargés ici -->
+            </div>
+
+            <div id="comment-form-container">
+                <!-- Le formulaire de commentaire sera chargé ici -->
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>VGA</h3>
+                <p>Votre établissement de référence pour le bar, la restauration et l'hébergement.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <p>123 Avenue Principale</p>
+                <p>75000 Paris</p>
+                <p>01 23 45 67 89</p>
+                <p>contact@vga.fr</p>
+            </div>
+            <div class="footer-section">
+                <h3>Horaires</h3>
+                <p>Bar: 10h - 02h</p>
+                <p>Restaurant: 12h - 14h30 / 19h - 23h</p>
+                <p>Réception: 24h/24</p>
+            </div>
+            <div class="footer-section">
+                <h3>Suivez-nous</h3>
+                <div class="social-links">
+                    <a href="#">FB</a>
+                    <a href="#">IG</a>
+                    <a href="#">TW</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 VGA. Tous droits réservés.</p>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const API_URL = 'http://localhost:3001';
+            const params = new URLSearchParams(window.location.search);
+            const blogId = params.get('id');
+
+            const postContainer = document.getElementById('blog-post-container');
+            const commentsList = document.getElementById('comments-list');
+            const commentFormContainer = document.getElementById('comment-form-container');
+            const pageTitle = document.querySelector('title');
+
+            const token = localStorage.getItem('token');
+            const user = JSON.parse(localStorage.getItem('user'));
+
+            if (!blogId) {
+                postContainer.innerHTML = '<p class="alert alert-error">Aucun article spécifié.</p>';
+                return;
+            }
+
+            function renderComment(comment) {
+                const isAdmin = user && user.role === 'admin';
+                const isOwner = user && user.id === comment.user_id;
+                const deleteButton = (isAdmin || isOwner)
+                    ? `<button class="btn-delete-comment" data-comment-id="${comment.id}" style="background:none; border:none; color:red; cursor:pointer; font-size:0.8em; float:right;">Supprimer</button>`
+                    : '';
+
+                const avatarUrl = comment.avatar
+                    ? `${API_URL}${comment.avatar}`
+                    : `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.prenom)}+${encodeURIComponent(comment.nom)}&background=random&color=fff`;
+
+                return `
+                    <div class="comment" id="comment-${comment.id}">
+                        <img src="${avatarUrl}" alt="Avatar de ${comment.prenom}" class="comment-avatar">
+                        <div class="comment-body">
+                            <p>
+                                <span class="comment-author">${comment.prenom} ${comment.nom}</span>
+                                <span class="comment-date">${new Date(comment.date_publication).toLocaleString('fr-FR')}</span>
+                                ${deleteButton}
+                            </p>
+                            <p>${comment.contenu.replace(/\n/g, '<br>')}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            async function loadPostAndComments() {
+                try {
+                    const [postRes, commentsRes] = await Promise.all([
+                        fetch(`${API_URL}/api/blogs/${blogId}`),
+                        fetch(`${API_URL}/api/commentaires/blog/${blogId}`)
+                    ]);
+
+                    if (!postRes.ok) throw new Error('Article non trouvé');
+                    const post = await postRes.json();
+
+                    pageTitle.textContent = `VGA - ${post.titre}`;
+                    postContainer.innerHTML = `
+                        <div class="blog-post-content">
+                            <h1>${post.titre}</h1>
+                            <p class="blog-date">Publié le ${new Date(post.date_publication).toLocaleDateString('fr-FR')}</p>
+                            ${post.image ? `<img src="${API_URL}${post.image}" alt="${post.titre}">` : ''}
+                            <div>${post.contenu.replace(/\n/g, '<br>')}</div>
+                        </div>
+                    `;
+
+                    if (commentsRes.ok) {
+                        const comments = await commentsRes.json();
+                        commentsList.innerHTML = comments.length > 0
+                            ? comments.map(renderComment).join('')
+                            : '<p>Soyez le premier à commenter !</p>';
+                    } else {
+                        console.error("Erreur de chargement des commentaires, status:", commentsRes.status);
+                        commentsList.innerHTML = '<p class="alert alert-error">Impossible de charger les commentaires.</p>';
+                    }
+                } catch (err) {
+                    postContainer.innerHTML = `<p class="alert alert-error">Erreur: ${err.message}</p>`;
+                }
+            }
+
+            function setupCommentForm() {
+                if (token && user) {
+                    commentFormContainer.innerHTML = `
+                        <h4>Laisser un commentaire</h4>
+                        <form id="comment-form">
+                            <div id="comment-error" class="alert alert-error" style="display: none;"></div>
+                            <textarea id="comment-content" placeholder="Votre commentaire..." required></textarea>
+                            <button type="submit" class="btn">Envoyer</button>
+                        </form>
+                    `;
+
+                    document.getElementById('comment-form').addEventListener('submit', handleCommentSubmit);
+                } else {
+                    commentFormContainer.innerHTML = `
+                        <p><a href="login.html?redirect=${window.location.pathname}${window.location.search}">Connectez-vous</a> pour laisser un commentaire.</p>
+                    `;
+                }
+            }
+
+            async function handleCommentSubmit(e) {
+                e.preventDefault();
+                const content = document.getElementById('comment-content').value;
+                const errorDiv = document.getElementById('comment-error');
+                errorDiv.style.display = 'none';
+
+                try {
+                    const res = await fetch(`${API_URL}/api/commentaires`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ contenu: content, blog_id: blogId })
+                    });
+
+                    const newComment = await res.json();
+                    if (!res.ok) throw new Error(newComment.message || 'Erreur lors de l\'envoi du commentaire.');
+
+                    const newCommentHtml = renderComment(newComment);
+                    if (commentsList.querySelector('p')) {
+                        commentsList.innerHTML = newCommentHtml;
+                    } else {
+                        commentsList.insertAdjacentHTML('afterbegin', newCommentHtml);
+                    }
+
+                    document.getElementById('comment-content').value = '';
+                } catch (err) {
+                    if (err instanceof SyntaxError) {
+                        err.message = "Erreur de communication avec le serveur (réponse invalide).";
+                    }
+                    errorDiv.textContent = err.message;
+                    errorDiv.style.display = 'block';
+                }
+            }
+
+            async function handleCommentDelete(e) {
+                if (!e.target.classList.contains('btn-delete-comment')) return;
+
+                const commentId = e.target.dataset.commentId;
+                if (!confirm('Voulez-vous vraiment supprimer ce commentaire ?')) return;
+
+                try {
+                    const res = await fetch(`${API_URL}/api/commentaires/${commentId}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!res.ok) {
+                        const errData = await res.json().catch(() => ({ message: 'Erreur lors de la suppression.' }));
+                        throw new Error(errData.message);
+                    }
+
+                    document.getElementById(`comment-${commentId}`).remove();
+                    if (commentsList.children.length === 0) {
+                        commentsList.innerHTML = '<p>Soyez le premier à commenter !</p>';
+                    }
+                } catch (err) {
+                    alert(`Erreur: ${err.message}`);
+                }
+            }
+
+            loadPostAndComments();
+            setupCommentForm();
+            commentsList.addEventListener('click', handleCommentDelete);
+        });
+    </script>
+</body>
+
+</html>

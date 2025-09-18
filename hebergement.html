@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VGA - Hébergement</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">VGA</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="bar.html">Bar</a></li>
+                <li><a href="restaurant.html">Restaurant</a></li>
+                <li><a href="hebergement.html">Hébergement</a></li>
+                <li><a href="galerie.html">Galerie</a></li>
+                <li><a href="blog.html">Blog</a></li>
+            </ul>
+            <div class="user-actions">
+                <span id="user-info"></span>
+                <a href="login.html" id="login-link">Connexion</a>
+                <a href="register.html" id="register-link" class="btn">Inscription</a>
+                <a href="compte.html" id="account-link" style="display:none;"><img id="nav-avatar" class="nav-avatar"
+                        alt="Mon compte"></a>
+                <a href="#" id="logout-link" style="display:none;" class="btn" onclick="logout()">Déconnexion</a>
+            </div>
+        </nav>
+    </header>
+    <section class="section">
+        <h2 class="section-title">Nos Chambres</h2>
+        <div id="chambres-container" class="rooms"></div>
+    </section>
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>VGA</h3>
+                <p>Votre établissement de référence pour le bar, la restauration et l'hébergement.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <p>123 Avenue Principale</p>
+                <p>75000 Paris</p>
+                <p>01 23 45 67 89</p>
+                <p>contact@vga.fr</p>
+            </div>
+            <div class="footer-section">
+                <h3>Horaires</h3>
+                <p>Bar: 10h - 02h</p>
+                <p>Restaurant: 12h - 14h30 / 19h - 23h</p>
+                <p>Réception: 24h/24</p>
+            </div>
+            <div class="footer-section">
+                <h3>Suivez-nous</h3>
+                <div class="social-links">
+                    <a href="#">FB</a>
+                    <a href="#">IG</a>
+                    <a href="#">TW</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 VGA. Tous droits réservés.</p>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async function () {
+            const API_URL = 'http://localhost:3001';
+            const container = document.getElementById('chambres-container');
+
+            try {
+                const res = await fetch(`${API_URL}/api/chambres`);
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => ({}));
+                    throw new Error(errorData.message || `Erreur du serveur (status: ${res.status})`);
+                }
+                const chambres = await res.json();
+
+                if (!chambres.length) {
+                    container.innerHTML = '<p>Aucune chambre disponible pour le moment.</p>';
+                    return;
+                }
+
+                container.innerHTML = chambres.map(chambre => `
+                    <div class="room-card">
+                        ${chambre.image ? `<img src="${API_URL}${chambre.image}" alt="${chambre.nom}">` : '<img src="https://placehold.co/600x400/222222/D4AF37?text=VGA" alt="Image par défaut">'}
+                        <div class="room-content">
+                            <h3>${chambre.nom}</h3>
+                            ${chambre.description ? `<p>${chambre.description}</p>` : ''}
+                            <div class="card-actions">
+                                <p class="room-price" style="margin: 0;">${chambre.prix.toLocaleString('fr-FR')} CFA / nuit</p>
+                                <a href="reservation.html" class="btn">Réserver</a>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error("Erreur chargement chambres:", err);
+                container.innerHTML = `<p>Impossible de charger les chambres pour le moment. Erreur: ${err.message}</p>`;
+            }
+        });
+    </script>
+</body>
+
+</html>

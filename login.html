@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VGA - Connexion</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">VGA</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="bar.html">Bar</a></li>
+                <li><a href="restaurant.html">Restaurant</a></li>
+                <li><a href="hebergement.html">Hébergement</a></li>
+                <li><a href="galerie.html">Galerie</a></li>
+                <li><a href="blog.html">Blog</a></li>
+            </ul>
+            <div class="user-actions">
+                <span id="user-info"></span>
+                <a href="login.html" id="login-link">Connexion</a>
+                <a href="register.html" id="register-link" class="btn">Inscription</a>
+                <a href="compte.html" id="account-link" style="display:none;"><img id="nav-avatar" class="nav-avatar"
+                        alt="Mon compte"></a>
+                <a href="#" id="logout-link" style="display:none;" class="btn" onclick="logout()">Déconnexion</a>
+            </div>
+        </nav>
+    </header>
+    <section class="section">
+        <div class="form-container">
+            <h2>Connexion</h2>
+            <div id="login-error" class="alert alert-error" style="display: none;"></div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Mot de passe</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <button type="submit" class="btn">Se connecter</button>
+            </form>
+            <p style="margin-top: 1rem;">
+                Pas encore de compte ? <a href="register.html">Créer un compte</a>
+            </p>
+        </div>
+    </section>
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>VGA</h3>
+                <p>Votre établissement de référence pour le bar, la restauration et l'hébergement.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <p>123 Avenue Principale</p>
+                <p>75000 Paris</p>
+                <p>01 23 45 67 89</p>
+                <p>contact@vga.fr</p>
+            </div>
+            <div class="footer-section">
+                <h3>Horaires</h3>
+                <p>Bar: 10h - 02h</p>
+                <p>Restaurant: 12h - 14h30 / 19h - 23h</p>
+                <p>Réception: 24h/24</p>
+            </div>
+            <div class="footer-section">
+                <h3>Suivez-nous</h3>
+                <div class="social-links">
+                    <a href="#">FB</a>
+                    <a href="#">IG</a>
+                    <a href="#">TW</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 VGA. Tous droits réservés.</p>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('login-error');
+            errorDiv.style.display = 'none';
+
+            try {
+                const res = await fetch('http://localhost:3001/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.message || 'Erreur de connexion');
+                }
+                localStorage.setItem('user', JSON.stringify(data.user));
+                localStorage.setItem('token', data.token);
+
+                if (data.user.role === 'admin') {
+                    window.location.href = 'admin-gestion.html';
+                } else {
+                    window.location.href = 'compte.html';
+                }
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+
+</html>

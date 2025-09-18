@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VGA - Réservation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">VGA</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="bar.html">Bar</a></li>
+                <li><a href="restaurant.html">Restaurant</a></li>
+                <li><a href="hebergement.html">Hébergement</a></li>
+                <li><a href="galerie.html">Galerie</a></li>
+                <li><a href="blog.html">Blog</a></li>
+            </ul>
+            <div class="user-actions">
+                <span id="user-info"></span>
+                <a href="login.html" id="login-link">Connexion</a>
+                <a href="register.html" id="register-link" class="btn">Inscription</a>
+                <a href="compte.html" id="account-link" style="display:none;"><img id="nav-avatar" class="nav-avatar"
+                        alt="Mon compte"></a>
+                <a href="#" id="logout-link" style="display:none;" class="btn" onclick="logout()">Déconnexion</a>
+            </div>
+        </nav>
+    </header>
+    <section class="section">
+        <div class="form-container">
+            <h2>Réserver</h2>
+            <div id="reservation-message" style="display: none;"></div>
+            <form id="reservation-form">
+                <div class="form-group">
+                    <label for="type">Type de réservation</label>
+                    <select id="type" name="type" required onchange="toggleReservationFields()">
+                        <option value="">Sélectionnez...</option>
+                        <option value="restaurant">Table au restaurant</option>
+                        <option value="chambre">Chambre d'hôtel</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="res-date">Date</label>
+                    <input type="date" id="res-date" name="date" required min="">
+                </div>
+                <div class="form-group">
+                    <label for="res-heure">Heure</label>
+                    <input type="time" id="res-heure" name="heure" required>
+                </div>
+                <div class="form-group" id="nb-personnes-field">
+                    <label for="nb-personnes">Nombre de personnes</label>
+                    <input type="number" id="nb-personnes" name="nb_personnes" min="1" max="20">
+                </div>
+                <div class="form-group" id="nb-nuits-field" style="display: none;">
+                    <label for="nb-nuits">Nombre de nuits</label>
+                    <input type="number" id="nb-nuits" name="nb_nuits" min="1" max="30">
+                </div>
+                <div class="form-group" id="chambre-field" style="display: none;">
+                    <label for="chambre-id">Type de chambre</label>
+                    <select id="chambre-id" name="chambre_id" required>
+                        <!-- Les options seront chargées dynamiquement ici par le script -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="res-message">Message (optionnel)</label>
+                    <textarea id="res-message" name="message"></textarea>
+                </div>
+                <button type="submit" class="btn">Confirmer la réservation</button>
+            </form>
+        </div>
+    </section>
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>VGA</h3>
+                <p>Votre établissement de référence pour le bar, la restauration et l'hébergement.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <p>123 Avenue Principale</p>
+                <p>75000 Moundou-Tchad</p>
+                <p>01 23 45 67 89</p>
+                <p>contact@vga.fr</p>
+            </div>
+            <div class="footer-section">
+                <h3>Horaires</h3>
+                <p>Bar: 10h - 02h</p>
+                <p>Restaurant: 12h - 14h30 / 19h - 23h</p>
+                <p>Réception: 24h/24</p>
+            </div>
+            <div class="footer-section">
+                <h3>Suivez-nous</h3>
+                <div class="social-links">
+                    <a href="#">FB</a>
+                    <a href="#">IG</a>
+                    <a href="#">TW</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 VGA. Tous droits réservés.</p>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+    <script>
+        function toggleReservationFields() {
+            const type = document.getElementById('type').value;
+            const nbPersonnesField = document.getElementById('nb-personnes-field');
+            const nbNuitsField = document.getElementById('nb-nuits-field');
+            const chambreField = document.getElementById('chambre-field');
+            if (type === 'restaurant') {
+                nbPersonnesField.style.display = 'block';
+                nbNuitsField.style.display = 'none';
+                chambreField.style.display = 'none';
+                document.getElementById('nb-personnes').setAttribute('required', 'true');
+                document.getElementById('nb-nuits').removeAttribute('required');
+            } else if (type === 'chambre') {
+                nbPersonnesField.style.display = 'none';
+                nbNuitsField.style.display = 'block';
+                chambreField.style.display = 'block';
+                document.getElementById('nb-personnes').removeAttribute('required');
+                document.getElementById('nb-nuits').setAttribute('required', 'true');
+            } else {
+                nbPersonnesField.style.display = 'none';
+                nbNuitsField.style.display = 'none';
+                chambreField.style.display = 'none';
+                document.getElementById('nb-personnes').removeAttribute('required');
+                document.getElementById('nb-nuits').removeAttribute('required');
+            }
+        }
+        document.getElementById('reservation-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const messageDiv = document.getElementById('reservation-message');
+            messageDiv.style.display = 'none';
+
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+
+            if (!user || !token) {
+                window.location.href = `login.html?redirect=${window.location.pathname}`;
+                return;
+            }
+
+            const formData = {
+                user_id: user.id,
+                type: document.getElementById('type').value,
+                date: document.getElementById('res-date').value,
+                heure: document.getElementById('res-heure').value,
+                message: document.getElementById('res-message').value,
+                nb_personnes: document.getElementById('nb-personnes').value || null,
+                nb_nuits: document.getElementById('nb-nuits').value || null,
+                chambre_id: document.getElementById('chambre-id').value || null,
+                plat_id: document.querySelector('input[name="plat_id"]') ? document.querySelector('input[name="plat_id"]').value : null
+            };
+
+            try {
+                const res = await fetch('http://localhost:3001/api/reservations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(formData)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.message || 'Erreur lors de la réservation');
+                }
+                messageDiv.textContent = 'Votre réservation a été effectuée avec succès !';
+                messageDiv.className = 'alert alert-success';
+                messageDiv.style.display = 'block';
+                document.getElementById('reservation-form').reset();
+                setTimeout(() => {
+                    window.location.href = 'compte.html';
+                }, 2000);
+            } catch (err) {
+                messageDiv.textContent = `Erreur: ${err.message}`;
+                messageDiv.className = 'alert alert-error';
+                messageDiv.style.display = 'block';
+            }
+        });
+        document.addEventListener('DOMContentLoaded', function () {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('res-date').min = today;
+
+            const params = new URLSearchParams(window.location.search);
+            const typeParam = params.get('type');
+            const platId = params.get('plat_id');
+
+            if (typeParam === 'restaurant' && platId) {
+                const typeSelect = document.getElementById('type');
+                typeSelect.value = 'restaurant';
+                typeSelect.setAttribute('disabled', 'true');
+                toggleReservationFields();
+
+                const form = document.getElementById('reservation-form');
+                const hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = 'plat_id';
+                hiddenInput.value = platId;
+                form.appendChild(hiddenInput);
+
+                fetch(`http://localhost:3001/api/plats/${platId}`)
+                    .then(res => res.ok ? res.json() : Promise.reject('Plat non trouvé'))
+                    .then(plat => {
+                        document.querySelector('.form-container h2').textContent = `Commander : ${plat.nom}`;
+                    }).catch(console.error);
+            }
+
+            // Charger dynamiquement les chambres
+            const chambreSelect = document.getElementById('chambre-id');
+            async function loadChambres() {
+                try {
+                    const res = await fetch('http://localhost:3001/api/chambres');
+                    if (!res.ok) throw new Error('Erreur de chargement des chambres');
+                    const chambres = await res.json();
+                    if (chambres.length > 0) {
+                        chambreSelect.innerHTML = chambres.map(chambre =>
+                            `<option value="${chambre.id}">${chambre.nom} - ${chambre.prix.toLocaleString('fr-FR')} CFA/nuit</option>`
+                        ).join('');
+                    } else {
+                        chambreSelect.innerHTML = '<option value="">Aucune chambre disponible</option>';
+                    }
+                } catch (err) {
+                    chambreSelect.innerHTML = `<option value="">Erreur: ${err.message}</option>`;
+                }
+            }
+            loadChambres();
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Gestion du contenu</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-section {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .item-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .item-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-grow: 1;
+        }
+
+        .item-info img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .item-actions .btn {
+            margin-left: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">VGA</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Site public</a></li>
+                <li><a href="admin-ajout.html">Ajouter</a></li>
+                <li><a href="admin-gestion.html" class="btn">Gérer</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div id="global-message" style="display: none; position: sticky; top: 80px; z-index: 101;"></div>
+
+    <section class="admin-section">
+        <h2 class="section-title">Gérer les Articles de Blog</h2>
+        <div id="blogs-list" class="item-list"></div>
+    </section>
+
+    <section class="admin-section">
+        <h2 class="section-title">Gérer les Réservations</h2>
+        <div id="reservations-list" class="item-list"></div>
+    </section>
+
+    <section class="admin-section">
+        <h2 class="section-title">Gérer les Plats</h2>
+        <div id="plats-list" class="item-list"></div>
+    </section>
+
+    <section class="admin-section">
+        <h2 class="section-title">Gérer les Boissons</h2>
+        <div id="boissons-list" class="item-list"></div>
+    </section>
+
+    <section class="admin-section">
+        <h2 class="section-title">Gérer les Chambres</h2>
+        <div id="chambres-list" class="item-list"></div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            const user = JSON.parse(localStorage.getItem('user'));
+
+            if (!token || !user || user.role !== 'admin') {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const API_URL = 'http://localhost:3001';
+            const globalMessageDiv = document.getElementById('global-message');
+
+            const itemConfigs = {
+                blogs: { endpoint: '/api/blogs', containerId: 'blogs-list', titleField: 'titre', render: item => `<strong>${item.titre}</strong>` },
+                plats: { endpoint: '/api/plats', containerId: 'plats-list', titleField: 'nom', render: item => `<strong>${item.nom}</strong> - ${item.prix.toLocaleString('fr-FR')} CFA` },
+                boissons: { endpoint: '/api/boissons', containerId: 'boissons-list', titleField: 'nom', render: item => `<strong>${item.nom}</strong> - ${item.prix.toLocaleString('fr-FR')} CFA` },
+                chambres: { endpoint: '/api/chambres', containerId: 'chambres-list', titleField: 'nom', render: item => `<strong>${item.nom}</strong> - ${item.prix.toLocaleString('fr-FR')} CFA / nuit` }
+            };
+
+            function showMessage(message, type = 'success') {
+                globalMessageDiv.textContent = message;
+                globalMessageDiv.className = `alert alert-${type}`;
+                globalMessageDiv.style.display = 'block';
+                setTimeout(() => { globalMessageDiv.style.display = 'none'; }, 4000);
+            }
+
+            async function loadItems(type) {
+                const config = itemConfigs[type];
+                const container = document.getElementById(config.containerId);
+                try {
+                    const res = await fetch(`${API_URL}${config.endpoint}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (!res.ok) throw new Error(`Erreur de chargement pour ${type}`);
+                    const items = await res.json();
+                    container.innerHTML = items.length === 0 ? '<p>Aucun élément à afficher.</p>' : items.map(item => `
+                        <div class="item-card" id="item-${type}-${item.id}">
+                            <div class="item-info">
+                                ${item.image ? `<img src="${API_URL}${item.image}" alt="${item[config.titleField]}">` : '<div style="width:80px; height:80px; background:#eee; border-radius:4px;"></div>'}
+                                <span>${config.render(item)}</span>
+                            </div>
+                            <div class="item-actions">
+                                <a href="admin-modifier.html?type=${type}&id=${item.id}" class="btn btn-outline">Modifier</a>
+                                <button class="btn" data-type="${type}" data-id="${item.id}" style="background-color: var(--primary-color);">Supprimer</button>
+                            </div>
+                        </div>`).join('');
+                } catch (err) { container.innerHTML = `<p class="alert alert-error">${err.message}</p>`; }
+            }
+
+            async function deleteItem(type, id) {
+                if (!confirm('Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.')) return;
+                try {
+                    const res = await fetch(`${API_URL}/api/${type}/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Erreur serveur (${res.status})`);
+                    document.getElementById(`item-${type}-${id}`).remove();
+                    showMessage('Élément supprimé avec succès.', 'success');
+                } catch (err) { showMessage(`Erreur lors de la suppression: ${err.message}`, 'error'); }
+            }
+
+            document.body.addEventListener('click', e => {
+                if (e.target.matches('button[data-type][data-id]')) {
+                    const { type, id } = e.target.dataset;
+                    deleteItem(type, id);
+                }
+            });
+
+            async function loadReservations() {
+                const container = document.getElementById('reservations-list');
+                try {
+                    const res = await fetch(`${API_URL}/api/reservations`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (!res.ok) {
+                        const errorData = await res.json().catch(() => ({}));
+                        throw new Error(errorData.message || `Erreur de chargement des réservations`);
+                    }
+                    const reservations = await res.json();
+                    container.innerHTML = reservations.length === 0 ? '<p>Aucune réservation pour le moment.</p>' : reservations.map(res => {
+                        const statusColors = { 'en attente': 'orange', 'confirmée': 'green', 'annulée': 'red' };
+                        return `
+                        <div class="item-card">
+                            <div class="item-info" style="align-items: flex-start;">
+                                ${(res.type === 'chambre' && res.chambre_image) ? `<img src="${API_URL}${res.chambre_image}" alt="${res.chambre_nom}">` : ''}
+                                ${(res.type === 'restaurant' && res.plat_image) ? `<img src="${API_URL}${res.plat_image}" alt="${res.plat_nom}">` : ''}
+                                ${(res.type === 'restaurant' && res.boisson_image) ? `<img src="${API_URL}${res.boisson_image}" alt="${res.boisson_nom}">` : ''}
+                                <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem;">
+                                    <strong>Réservation #${res.id} - ${res.type}</strong>
+                                    <span>Client: ${res.prenom} ${res.nom} (${res.email})</span>
+                                    <span>Date: ${new Date(res.date).toLocaleDateString('fr-FR')} à ${res.heure}</span>
+                                    ${res.type === 'restaurant' ? `
+                                        ${res.plat_nom ? `
+                                            <div>
+                                                <span>Plat: <strong>${res.plat_nom}</strong></span>
+                                                <span>Prix: <strong>${res.plat_prix.toLocaleString('fr-FR')} CFA</strong></span>
+                                            </div>
+                                        ` : ''}
+                                        ${res.boisson_nom ? `
+                                            <div>
+                                                <span>Boisson: <strong>${res.boisson_nom}</strong></span>
+                                                <span>Prix: <strong>${res.boisson_prix.toLocaleString('fr-FR')} CFA</strong></span>
+                                            </div>
+                                        ` : ''}
+                                        ${res.nb_personnes ? `<span>Personnes: ${res.nb_personnes}</span>` : ''}
+                                    ` : ''}
+                                    ${res.type === 'chambre' ? `
+                                        <span>Chambre: <strong>${res.chambre_nom || 'Non spécifiée'}</strong></span>
+                                        ${res.chambre_prix ? `<span>Prix: <strong>${res.chambre_prix.toLocaleString('fr-FR')} CFA / nuit</strong></span>` : ''}
+                                        <span>Nuits: ${res.nb_nuits}</span>
+                                    ` : ''}
+                                    ${res.message ? `<span>Message: <i>${res.message}</i></span>` : ''}
+                                </div>
+                            </div>
+                            <div class="item-actions">
+                                <select class="reservation-status" data-id="${res.id}" style="padding: 0.5rem; border-radius: 4px; border: 1px solid #ccc;">
+                                    <option value="en attente" ${res.statut === 'en attente' ? 'selected' : ''}>En attente</option>
+                                    <option value="confirmée" ${res.statut === 'confirmée' ? 'selected' : ''}>Confirmée</option>
+                                    <option value="annulée" ${res.statut === 'annulée' ? 'selected' : ''}>Annulée</option>
+                                </select>
+                            </div>
+                        </div>
+                        `;
+                    }).join('');
+                } catch (err) {
+                    container.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+                }
+            }
+
+            document.getElementById('reservations-list').addEventListener('change', async e => {
+                if (e.target.classList.contains('reservation-status')) {
+                    const id = e.target.dataset.id;
+                    const statut = e.target.value;
+                    try {
+                        const res = await fetch(`${API_URL}/api/reservations/${id}/status`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify({ statut })
+                        });
+                        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Erreur serveur');
+                        showMessage('Statut mis à jour.', 'success');
+                    } catch (err) {
+                        showMessage(`Erreur: ${err.message}`, 'error');
+                    }
+                }
+            });
+
+            Object.keys(itemConfigs).forEach(loadItems);
+            loadReservations();
+        });
+    </script>
+</body>
+
+</html>

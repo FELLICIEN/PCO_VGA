@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VGA - Mon Compte</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">VGA</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="bar.html">Bar</a></li>
+                <li><a href="restaurant.html">Restaurant</a></li>
+                <li><a href="hebergement.html">Hébergement</a></li>
+                <li><a href="galerie.html">Galerie</a></li>
+                <li><a href="blog.html">Blog</a></li>
+            </ul>
+            <div class="user-actions">
+                <span id="user-info"></span>
+                <a href="login.html" id="login-link">Connexion</a>
+                <a href="register.html" id="register-link" class="btn">Inscription</a>
+                <a href="compte.html" id="account-link" style="display:none;"><img id="nav-avatar" class="nav-avatar"
+                        alt="Mon compte"></a>
+                <a href="#" id="logout-link" style="display:none;" class="btn" onclick="logout()">Déconnexion</a>
+            </div>
+        </nav>
+    </header>
+    <section class="section">
+        <h2 class="section-title">Mon Compte</h2>
+        <div id="compte-message" class="alert alert-success" style="display: none;">
+            Votre réservation a été effectuée avec succès !
+        </div>
+        <div class="form-container" style="text-align: center;">
+            <img id="compte-avatar-img" src="" alt="Votre avatar"
+                style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; background-color: #eee; margin-bottom: 1rem;">
+            <h3>Informations personnelles</h3>
+            <p><strong>Nom :</strong> <span id="compte-nom"></span></p>
+            <p><strong>Prénom :</strong> <span id="compte-prenom"></span></p>
+            <p><strong>Email :</strong> <span id="compte-email"></span></p>
+
+            <div style="margin-top: 2rem; border-top: 1px solid #eee; padding-top: 2rem;">
+                <h4>Changer mon avatar</h4>
+                <div id="avatar-message" style="display: none;"></div>
+                <form id="avatar-form">
+                    <div class="form-group">
+                        <input type="file" id="avatar-file" name="avatar" accept="image/*" required>
+                    </div>
+                    <button type="submit" class="btn">Mettre à jour l'avatar</button>
+                </form>
+            </div>
+        </div>
+        <div style="margin-top: 3rem;">
+            <h3 class="section-title">Mes réservations</h3>
+            <div id="mes-reservations">
+                <p>Vous n'avez aucune réservation.</p>
+            </div>
+        </div>
+    </section>
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>VGA</h3>
+                <p>Votre établissement de référence pour le bar, la restauration et l'hébergement.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <p>123 Avenue Principale</p>
+                <p>75000 Paris</p>
+                <p>01 23 45 67 89</p>
+                <p>contact@vga.fr</p>
+            </div>
+            <div class="footer-section">
+                <h3>Horaires</h3>
+                <p>Bar: 10h - 02h</p>
+                <p>Restaurant: 12h - 14h30 / 19h - 23h</p>
+                <p>Réception: 24h/24</p>
+            </div>
+            <div class="footer-section">
+                <h3>Suivez-nous</h3>
+                <div class="social-links">
+                    <a href="#">FB</a>
+                    <a href="#">IG</a>
+                    <a href="#">TW</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 VGA. Tous droits réservés.</p>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+    <script>
+        async function loadReservations(userId, token) {
+            const reservationsContainer = document.getElementById('mes-reservations');
+            try {
+                const res = await fetch(`http://localhost:3001/api/reservations/user/${userId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => ({}));
+                    throw new Error(errorData.message || `Erreur serveur (${res.status})`);
+                }
+                const userReservations = await res.json();
+
+                if (userReservations.length === 0) {
+                    reservationsContainer.innerHTML = '<p>Vous n\'avez aucune réservation.</p>';
+                    return;
+                }
+                let html = '<div class="services">';
+                userReservations.forEach(reservation => {
+                    html += `
+                    <div class="service-card" style="text-align: left;">
+                        ${(reservation.type === 'chambre' && reservation.chambre_image) ? `<img src="http://localhost:3001${reservation.chambre_image}" alt="${reservation.chambre_nom}" style="width:100%; height:150px; object-fit:cover; border-radius: 8px 8px 0 0;">` : ''}
+                        ${(reservation.type === 'restaurant' && reservation.plat_image) ? `<img src="http://localhost:3001${reservation.plat_image}" alt="${reservation.plat_nom}" style="width:100%; height:150px; object-fit:cover; border-radius: 8px 8px 0 0;">` : ''}
+                        <div class="service-content">
+                            <h3>Réservation #${reservation.id}</h3>
+                            <p><strong>Type :</strong> ${reservation.type === 'restaurant' ? 'Restaurant' : 'Chambre'}</p>
+                            <p><strong>Date :</strong> ${new Date(reservation.date).toLocaleDateString('fr-FR')}</p>
+                            <p><strong>Heure :</strong> ${reservation.heure}</p>
+                            ${reservation.type === 'restaurant' ?
+                            (reservation.plat_nom ?
+                                `<div>
+                                    <p><strong>Plat commandé :</strong> ${reservation.plat_nom}</p>
+                                    <p><strong>Prix :</strong> ${reservation.plat_prix.toLocaleString('fr-FR')} CFA</p>
+                                    ${reservation.nb_personnes ? `<p><strong>Personnes :</strong> ${reservation.nb_personnes}</p>` : ''}
+                                 </div>`
+                                : `<p><strong>Personnes :</strong> ${reservation.nb_personnes}</p>`)
+                            :
+                            `
+                                <p><strong>Chambre :</strong> ${reservation.chambre_nom || 'Non spécifiée'}</p>
+                                ${reservation.chambre_prix ? `<p><strong>Prix par nuit :</strong> ${reservation.chambre_prix.toLocaleString('fr-FR')} CFA</p>` : ''}
+                                <p><strong>Nuits :</strong> ${reservation.nb_nuits}</p>
+                                `
+                        }
+                            <p><strong>Statut :</strong> 
+                                <span style="color: ${reservation.statut === 'confirmée' ? 'green' :
+                            (reservation.statut === 'en attente' ? 'orange' : 'red')}">
+                                    ${reservation.statut}
+                                </span>
+                            </p>
+                            ${reservation.message ? `<p><strong>Message :</strong> ${reservation.message}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+                });
+                html += '</div>';
+                reservationsContainer.innerHTML = html;
+            } catch (err) {
+                reservationsContainer.innerHTML = `<p class="alert alert-error">Impossible de charger vos réservations: ${err.message}</p>`;
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            if (!user || !token) {
+                window.location.href = 'login.html';
+                return;
+            }
+            document.getElementById('compte-nom').textContent = user.nom;
+            document.getElementById('compte-prenom').textContent = user.prenom;
+            document.getElementById('compte-email').textContent = user.email;
+            loadReservations(user.id, token);
+
+            // Afficher l'avatar
+            const avatarImg = document.getElementById('compte-avatar-img');
+            const API_URL = 'http://localhost:3001';
+            if (user.avatar) {
+                avatarImg.src = `${API_URL}${user.avatar}`;
+            } else {
+                avatarImg.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.prenom)}+${encodeURIComponent(user.nom)}&background=random&color=fff&size=150`;
+            }
+
+            // Gérer le téléversement de l'avatar
+            const avatarForm = document.getElementById('avatar-form');
+            const avatarMessageDiv = document.getElementById('avatar-message');
+
+            avatarForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const fileInput = document.getElementById('avatar-file');
+                if (!fileInput.files.length) {
+                    avatarMessageDiv.className = 'alert alert-error';
+                    avatarMessageDiv.textContent = 'Veuillez sélectionner un fichier.';
+                    avatarMessageDiv.style.display = 'block';
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('avatar', fileInput.files[0]);
+
+                try {
+                    const res = await fetch(`${API_URL}/api/users/${user.id}/avatar`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: formData
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Erreur lors de la mise à jour.');
+
+                    // Mettre à jour l'avatar sur la page (avec cache busting)
+                    avatarImg.src = `${API_URL}${data.avatar}?t=${new Date().getTime()}`;
+
+                    // Mettre à jour l'utilisateur dans localStorage
+                    const updatedUser = { ...user, avatar: data.avatar };
+                    localStorage.setItem('user', JSON.stringify(updatedUser));
+
+                    avatarMessageDiv.className = 'alert alert-success';
+                    avatarMessageDiv.textContent = data.message;
+                    avatarMessageDiv.style.display = 'block';
+                    fileInput.value = '';
+                } catch (err) {
+                    avatarMessageDiv.className = 'alert alert-error';
+                    avatarMessageDiv.textContent = err.message;
+                    avatarMessageDiv.style.display = 'block';
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
